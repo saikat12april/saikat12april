@@ -179,39 +179,27 @@ Something new is always in the works. Follow along, star a repo, or reach out if
 
 ---
 
-## 📊 GitHub Stats
+## 📊 GitHub Streak
 
 <div align="center">
 
-<img height="180" src="https://github-readme-stats.vercel.app/api?username=saikat12april&show_icons=true&theme=radical&hide_border=true&count_private=true&include_all_commits=true" />
-<img height="180" src="https://github-readme-stats.vercel.app/api/top-langs/?username=saikat12april&layout=compact&theme=radical&hide_border=true&langs_count=8" />
-
-<br/>
-
 <img src="https://streak-stats.demolab.com?user=saikat12april&theme=radical&hide_border=true" height="170" />
-
-<br/><br/>
-
-<img src="https://github-profile-trophy.vercel.app/?username=saikat12april&theme=radical&no-frame=true&no-bg=true&row=1&column=7&margin-w=10" />
-
-<br/><br/>
-
-<img src="https://github-readme-activity-graph.vercel.app/graph?username=saikat12april&theme=react-dark&bg_color=0d1117&color=00e5ff&line=00e5ff&point=ffffff&area=true&hide_border=true" width="100%" />
 
 </div>
 
 ---
 
-## 🐍 Contribution Snake
+## 🎮 Play Snake (Nokia style)
 
 <div align="center">
 
-<!-- Needs the GitHub Action described in the setup notes below -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/saikat12april/saikat12april/output/github-snake-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/saikat12april/saikat12april/output/github-snake.svg" />
-  <img alt="Contribution snake" src="https://raw.githubusercontent.com/saikat12april/saikat12april/output/github-snake.svg" />
-</picture>
+**Beat my high score! Click the screen to play in your browser 👇**
+
+<a href="https://saikat12april.github.io/saikat12april/">
+  <img src="./snake-preview.svg" alt="Play Snake - click to play" width="600" />
+</a>
+
+[▶️ **Play now**](https://saikat12april.github.io/saikat12april/) &nbsp;|&nbsp; Arrow keys / WASD on desktop, swipe on mobile
 
 </div>
 
@@ -254,8 +242,6 @@ Something new is always in the works. Follow along, star a repo, or reach out if
 <img src="https://quotes-github-readme.vercel.app/api?type=horizontal&theme=radical" alt="Random dev quote" />
 
 <br/>
-
-[![Visitor Count](https://visitcount.itsvg.in/api?id=saikat12april&icon=7&color=1)](https://visitcount.itsvg.in)
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:2c5364,50:203a43,100:0f2027&height=120&section=footer" width="100%" alt="footer"/>
 
