@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Snake – by Saikat Kr De</title>
+<style>
+  :root{
+    --bg:#0d1117; --body:#2b3a42; --body2:#1c272d;
+    --lcd:#a3c585; --lcd-dark:#1f3a1a; --accent:#00e5ff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:#e6edf3;
+    font-family:"Courier New",ui-monospace,monospace;overscroll-behavior:none}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px}
+  h1{margin:0;font-size:clamp(16px,4vw,22px);letter-spacing:2px;color:var(--accent)}
+  .phone{background:linear-gradient(160deg,var(--body),var(--body2));border-radius:32px;
+    padding:18px 18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 0 0 2px #3b4c55;
+    width:min(94vw,440px)}
+  .brand{text-align:center;font-size:11px;letter-spacing:6px;color:#9fb2bc;margin-bottom:10px}
+  .screen{background:var(--lcd);border-radius:10px;padding:10px;
+    box-shadow:inset 0 0 0 3px #6f8f57,inset 0 6px 14px rgba(0,0,0,.35)}
+  .bar{display:flex;justify-content:space-between;color:var(--lcd-dark);
+    font-weight:bold;font-size:clamp(12px,3.4vw,15px);margin-bottom:6px;letter-spacing:1px}
+  canvas{display:block;width:100%;height:auto;aspect-ratio:1/1;image-rendering:pixelated;
+    border:3px solid var(--lcd-dark);touch-action:none;background:var(--lcd)}
+  .hint{margin-top:6px;text-align:center;font-size:11px;color:var(--lcd-dark);opacity:.8}
+  .pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);
+    gap:8px;justify-content:center;margin-top:16px}
+  .pad button{border:0;border-radius:14px;background:#3a4a53;color:#dfe9ee;font-size:22px;
+    box-shadow:0 4px 0 #1a252b;cursor:pointer}
+  .pad button:active{transform:translateY(3px);box-shadow:0 1px 0 #1a252b}
+  .up{grid-column:2;grid-row:1}.left{grid-column:1;grid-row:2}
+  .down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+  .row{display:flex;gap:10px;justify-content:center;margin-top:12px}
+  .row button{font-family:inherit;font-size:12px;letter-spacing:1px;padding:8px 16px;border-radius:20px;
+    border:1px solid #4b5f6a;background:transparent;color:#b8c7cf;cursor:pointer}
+  .row button:hover{border-color:var(--accent);color:var(--accent)}
+  a{color:var(--accent);text-decoration:none;font-size:13px}
+  a:hover{text-decoration:underline}
+  @media (min-width:700px){.pad{display:none}}
+</style>
+</head>
+<body>
+  <h1>🐍 SNAKE</h1>
+  <div class="phone">
+    <div class="brand">S A I K A T</div>
+    <div class="screen">
+      <div class="bar"><span>SCORE <span id="score">0</span></span><span>BEST <span id="best">0</span></span></div>
+      <canvas id="c" width="400" height="400"></canvas>
+      <div class="hint">Arrows / WASD to move &middot; Space to pause &middot; Swipe on mobile</div>
+    </div>
+    <div class="pad">
+      <button class="up" data-d="U" aria-label="Up">▲</button>
+      <button class="left" data-d="L" aria-label="Left">◀</button>
+      <button class="down" data-d="D" aria-label="Down">▼</button>
+      <button class="right" data-d="R" aria-label="Right">▶</button>
+    </div>
+    <div class="row">
+      <button id="pauseBtn">PAUSE</button>
+      <button id="restartBtn">RESTART</button>
+    </div>
+  </div>
+  <a href="https://github.com/saikat12april">← Back to Saikat's GitHub profile</a>
+
+<script>
+(() => {
+  const N = 20, S = 20;                       // grid cells, cell size in px
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const scoreEl = document.getElementById('score'), bestEl = document.getElementById('best');
+  const LCD = '#a3c585', DARK = '#1f3a1a', GRID = 'rgba(31,58,26,.07)';
+  const DIRS = { U:[0,-1], D:[0,1], L:[-1,0], R:[1,0] };
+  const OPP = { U:'D', D:'U', L:'R', R:'L' };
+
+  let snake, dir, queue, food, score, best = 0, state, timer, blink = true;
+  // state: 'ready' | 'run' | 'pause' | 'over'
+
+  try { best = +localStorage.getItem('snake_best') || 0; } catch (e) {}
+  bestEl.textContent = best;
+
+  function reset() {
+    snake = [{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+    dir = 'R'; queue = []; score = 0; scoreEl.textContent = 0;
+    placeFood(); state = 'ready'; clearTimeout(timer); draw();
+  }
+
+  function placeFood() {
+    do { food = { x: Math.floor(Math.random()*N), y: Math.floor(Math.random()*N) }; }
+    while (snake.some(s => s.x === food.x && s.y === food.y));
+  }
+
+  function speed() { return Math.max(60, 140 - score * 3); }
+
+  function start() {
+    if (state === 'over') reset();
+    if (state === 'ready' || state === 'pause') { state = 'run'; loop(); }
+  }
+
+  function togglePause() {
+    if (state === 'run') { state = 'pause'; clearTimeout(timer); draw(); }
+    else if (state === 'pause') start();
+  }
+
+  function setDir(d) {
+    if (state === 'ready' || state === 'over') { if (state === 'over') reset(); }
+    const last = queue.length ? queue[queue.length-1] : dir;
+    if (d !== last && d !== OPP[last] && queue.length < 2) queue.push(d);
+    if (state === 'ready' || state === 'pause') start();
+  }
+
+  function loop() {
+    if (state !== 'run') return;
+    step(); draw();
+    if (state === 'run') timer = setTimeout(loop, speed());
+  }
+
+  function step() {
+    if (queue.length) dir = queue.shift();
+    const [dx, dy] = DIRS[dir];
+    const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+    const hitWall = head.x < 0 || head.y < 0 || head.x >= N || head.y >= N;
+    const ate = head.x === food.x && head.y === food.y;
+    const body = ate ? snake : snake.slice(0, -1);
+    if (hitWall || body.some(s => s.x === head.x && s.y === head.y)) return gameOver();
+    snake.unshift(head);
+    if (ate) {
+      score++; scoreEl.textContent = score;
+      if (score > best) { best = score; bestEl.textContent = best;
+        try { localStorage.setItem('snake_best', best); } catch (e) {} }
+      if (snake.length === N*N) return gameOver();
+      placeFood();
+    } else snake.pop();
+  }
+
+  function gameOver() { state = 'over'; clearTimeout(timer); }
+
+  function cell(x, y, pad = 1) { ctx.fillRect(x*S+pad, y*S+pad, S-pad*2, S-pad*2); }
+
+  function draw() {
+    ctx.fillStyle = LCD; ctx.fillRect(0, 0, 400, 400);
+    ctx.strokeStyle = GRID; ctx.lineWidth = 1;
+    for (let i = 1; i < N; i++) {
+      ctx.beginPath(); ctx.moveTo(i*S, 0); ctx.lineTo(i*S, 400); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i*S); ctx.lineTo(400, i*S); ctx.stroke();
+    }
+    ctx.fillStyle = DARK;
+    snake.forEach((s, i) => cell(s.x, s.y, i === 0 ? 0 : 1));
+    // food: Nokia-style plus/diamond, blinking
+    if (blink || state !== 'run') {
+      const fx = food.x*S, fy = food.y*S;
+      ctx.fillRect(fx+7, fy+2, 6, 16); ctx.fillRect(fx+2, fy+7, 16, 6);
+    }
+    if (state !== 'run') overlay();
+  }
+
+  function overlay() {
+    ctx.fillStyle = 'rgba(163,197,133,.82)'; ctx.fillRect(40, 140, 320, 120);
+    ctx.strokeStyle = DARK; ctx.lineWidth = 3; ctx.strokeRect(40, 140, 320, 120);
+    ctx.fillStyle = DARK; ctx.textAlign = 'center';
+    ctx.font = 'bold 26px "Courier New", monospace';
+    const big = { ready:'SNAKE', pause:'PAUSED', over:'GAME OVER' }[state];
+    const small = { ready:'Press a key or tap to start', pause:'Press SPACE to resume',
+                    over:'Score ' + score + ' · Space to retry' }[state];
+    ctx.fillText(big, 200, 190);
+    ctx.font = '14px "Courier New", monospace';
+    ctx.fillText(small, 200, 222);
+  }
+
+  setInterval(() => { blink = !blink; if (state === 'run') draw(); }, 300);
+
+  // ---- Input ----
+  const KEYS = { ArrowUp:'U', ArrowDown:'D', ArrowLeft:'L', ArrowRight:'R',
+                 w:'U', s:'D', a:'L', d:'R', W:'U', S:'D', A:'L', D:'R' };
+  window.addEventListener('keydown', e => {
+    if (KEYS[e.key]) { e.preventDefault(); setDir(KEYS[e.key]); }
+    else if (e.key === ' ') { e.preventDefault(); state === 'run' || state === 'pause' ? togglePause() : start(); }
+    else if (e.key === 'Enter') { reset(); start(); }
+  }, { passive:false });
+
+  document.querySelectorAll('.pad button').forEach(b =>
+    b.addEventListener('pointerdown', e => { e.preventDefault(); setDir(b.dataset.d); }));
+  document.getElementById('pauseBtn').onclick = () => (state === 'run' || state === 'pause') ? togglePause() : start();
+  document.getElementById('restartBtn').onclick = () => { reset(); start(); };
+
+  // swipe + tap
+  let t0 = null;
+  cv.addEventListener('touchstart', e => { const t = e.touches[0]; t0 = { x:t.clientX, y:t.clientY }; }, { passive:true });
+  cv.addEventListener('touchmove', e => e.preventDefault(), { passive:false });
+  cv.addEventListener('touchend', e => {
+    if (!t0) return;
+    const t = e.changedTouches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) { state === 'run' ? togglePause() : start(); }
+    else setDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U'));
+    t0 = null;
+  });
+  cv.addEventListener('click', () => { if (state !== 'run') start(); });
+
+  reset();
+})();
+</script>
+</body>
+</html>
